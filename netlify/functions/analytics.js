@@ -3,7 +3,7 @@
  * Netlify's own password protection and the Basic-Auth `_headers` trick are
  * both Pro-plan features, and this site is on Personal — so the gate is here,
  * in a function, rather than in front of the page. That turns out to be the
- * sounder arrangement anyway: /admin/ is a static shell holding no numbers at
+ * sounder arrangement anyway: /park-ops/ is a static shell holding no numbers at
  * all, so an unauthenticated visitor who finds the address gets an empty form.
  * The data never leaves this file without a valid token. Hiding the URL is not
  * the protection and was never meant to be.

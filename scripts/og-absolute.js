@@ -65,7 +65,7 @@ if (html === before) {
 
 /* The opening hours Google shows.
  *
- * Staff edit the schedule in /admin/, which stores it and asks Netlify to
+ * Staff edit the schedule in /park-ops/, which stores it and asks Netlify to
  * rebuild. This is the half of that promise which keeps the search result in
  * step with the page: without it, the calendar would move and Google would go
  * on telling people the old hours — and a guest reads Google before they read
@@ -215,7 +215,7 @@ applySchedule()
   });
 
 /* The price band Google shows ("₱864–₱1,180"), from the rates staff save in
-   /admin/. Same rules as the hours: read from the live site, and on any
+   /park-ops/. Same rules as the hours: read from the live site, and on any
    failure leave what is committed. Discount rows are worked out from the
    first rate the way the page does it; free rows do not count. */
 async function applyPriceRange() {

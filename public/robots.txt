@@ -1,6 +1,10 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow: /admin/
+Disallow:
+
+# The staff dashboard is kept out of search by an X-Robots-Tag header in
+# netlify.toml, not here: this file is public, and naming the path in it
+# would tell anyone where the dashboard is.
 
 # The sitemap line is appended at deploy time by scripts/og-absolute.js, which
 # is the only place that knows the site's real address.

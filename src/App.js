@@ -281,7 +281,7 @@ const PROHIBITED_ITEMS = [
   { label: "Action cameras and extension poles", icon: <><rect x="4" y="7" width="16" height="11" rx="2" /><circle cx="12" cy="12.5" r="3" /><path d="M8 7l1.5-2.5h5L16 7" /><path d="M12 18v4" /></> },
 ];
 
-/* Rates and promos. Staff edit these in /admin/ (Rates & promos); the page
+/* Rates and promos. Staff edit these in /park-ops/ (Rates & promos); the page
    reads them from the config function on load. What is written here is what
    the page shows until that answers, or if it never does — so keep it equal
    to what is stored, the same way DEFAULT_SCHEDULE is kept.
@@ -449,7 +449,7 @@ export default function PraderaIslands() {
   // Netlify's own filter sees it too.
   const [botField, setBotField] = useState("");
   const handleFormChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  /* The schedule and the announcement, both edited from /admin/ and read back
+  /* The schedule and the announcement, both edited from /park-ops/ and read back
      from one cached endpoint. Until that answers — or if it never does — the
      page runs on DEFAULT_SCHEDULE and shows no announcement. A park whose
      calendar goes blank because a function had a bad minute would be a worse
@@ -503,7 +503,7 @@ export default function PraderaIslands() {
    * console of a real guest's browser, or that can throw during render, has
    * cost more than it measures. */
   useEffect(() => {
-    if (window.location.pathname.startsWith("/admin")) return;
+    if (window.location.pathname.startsWith("/park-ops")) return;
     const url = "/.netlify/functions/hit";
     const body = JSON.stringify({
       p: window.location.pathname,
@@ -2354,7 +2354,7 @@ export default function PraderaIslands() {
               <div className="findus-hours">
                 <div className="eyebrow" style={{ color: "rgba(255,255,255,0.45)", fontSize: 10, marginBottom: 12 }}>Park Hours</div>
                 {/* Rows are built from the schedule rather than written out,
-                    so changing the open days in /admin/ cannot leave this
+                    so changing the open days in /park-ops/ cannot leave this
                     block quietly contradicting the calendar below it. */}
                 {dayListLabel(schedule.weekdays, WEEKDAY_BAND) && (
                   <div className="hours-row"><span>{dayListLabel(schedule.weekdays, WEEKDAY_BAND)}</span><b>{fmtBand(schedule.hours.weekday)}</b></div>
@@ -2577,7 +2577,7 @@ export default function PraderaIslands() {
 
 /* The operating schedule.
  *
- * Staff edit this from /admin/, which stores it and triggers a rebuild. What
+ * Staff edit this from /park-ops/, which stores it and triggers a rebuild. What
  * follows is the copy the site ships with: it is what the page shows before
  * the stored answer arrives, and what it keeps showing if that answer never
  * comes. Holding a real schedule here rather than an empty one means a failed

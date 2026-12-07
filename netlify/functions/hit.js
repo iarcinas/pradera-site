@@ -133,7 +133,8 @@ exports.handler = async (event) => {
 
   // The dashboard is staff looking at their own numbers, not traffic.
   const path = encodePath(body.p);
-  if (path.startsWith("~admin")) return done();
+  // ~admin stays listed: the dashboard lived there until 7 Dec 2026.
+  if (path.startsWith("~park-ops") || path.startsWith("~admin")) return done();
 
   const now = Date.now();
   const { date, hour } = manilaParts(now);
