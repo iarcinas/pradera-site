@@ -6,7 +6,19 @@
     <meta name="theme-color" content="#00237B" />
 
     <title>Pradera Islands Waterpark | Official Website – Lubao, Pampanga</title>
-    <meta name="description" content="Official website of Pradera Islands Waterpark in Lubao, Pampanga. Book tickets, check rates and park hours, and explore slides, wave pools and rain parks at Pradera Verde." />
+    <!-- Guests type "water park" as two words about as often as one, and often
+         leave "Islands" out; the description carries the two-word form so both
+         spellings find the page. -->
+    <meta name="description" content="Official site of Pradera Islands Waterpark, the water park at Pradera Verde in Lubao, Pampanga. Tickets, rates, open days, park hours and 12 attractions." />
+    <!-- Lets Google show the full-width photo and a full snippet in results. -->
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+    <!-- Speed is a ranking signal. The fonts come from Google and the hero
+         photo is the largest thing on the first screen, so both are started
+         before the script that asks for them has even loaded. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="image" href="%PUBLIC_URL%/photos/hero-aerial.webp" fetchpriority="high" />
 
     <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32.png" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
@@ -15,8 +27,10 @@
 
     <!-- Open Graph / social sharing -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pradera Islands Waterpark" />
+    <meta property="og:locale" content="en_PH" />
     <meta property="og:title" content="Pradera Islands Waterpark | Official Website – Lubao, Pampanga" />
-    <meta property="og:description" content="Official website of Pradera Islands Waterpark in Lubao, Pampanga. Book tickets, check rates and park hours, and explore slides, wave pools and rain parks at Pradera Verde." />
+    <meta property="og:description" content="Official site of Pradera Islands Waterpark, the water park at Pradera Verde in Lubao, Pampanga. Tickets, rates, open days, park hours and 12 attractions." />
     <meta property="og:image" content="%PUBLIC_URL%/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -29,24 +43,44 @@
          days and the price band in search and on Maps, rather than just a blue
          link. Root-relative URLs here are made absolute at deploy time by
          scripts/og-absolute.js, which knows the address the site is served
-         from. The telephone is the guest line, staffed during park hours. -->
+         from. The telephone is the guest line, staffed during park hours.
+
+         Name, address and phone are written exactly as on the park's Google
+         Business Profile (checked 6 Dec 2026): Google matches a website to a
+         Maps listing by those three, so change them in both places or neither.
+         The coordinates are the profile's Plus Code, VGH4+J9, decoded. The
+         alternate names are what guests actually type. One block, as a @graph:
+         the deploy script only rewrites the first ld+json it finds. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "AmusementPark",
+      "@graph": [
+    {
+      "@type": "WebSite",
       "name": "Pradera Islands Waterpark",
+      "alternateName": ["Pradera Islands", "Pradera Waterpark"],
+      "url": "/"
+    },
+    {
+      "@type": ["AmusementPark", "TouristAttraction"],
+      "name": "Pradera Islands Waterpark",
+      "alternateName": ["Pradera Islands Water Park", "Pradera Waterpark", "Pradera Water Park"],
       "description": "A waterpark in Lubao, Pampanga, built around Bayúng Danum — the arrival of new waters. Twelve attractions across slides, pools and rain parks.",
       "url": "/",
-      "image": "/og-image.png",
+      "image": ["/og-image.png", "/photos/hero-aerial.webp"],
       "logo": "/brand/logo-main.webp",
       "email": "sales@praderaislands.com",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "Prado Siongco",
+        "streetAddress": "01 Pradera Verde, Prado Siongco",
         "addressLocality": "Lubao",
         "addressRegion": "Pampanga",
+        "postalCode": "2005",
         "addressCountry": "PH"
       },
+      "geo": { "@type": "GeoCoordinates", "latitude": 14.87906, "longitude": 120.50594 },
+      "hasMap": "https://www.google.com/maps/search/?api=1&query=Pradera+Islands+Waterpark%2C+Prado+Siongco%2C+Lubao%2C+Pampanga",
+      "containedInPlace": { "@type": "Place", "name": "Pradera Verde" },
       "openingHoursSpecification": [
         { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Thursday", "Friday"], "opens": "10:00", "closes": "17:00", "validFrom": "2026-11-15" },
         { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday", "Sunday"], "opens": "09:00", "closes": "17:00", "validFrom": "2026-11-15" }
@@ -71,10 +105,22 @@
         "https://www.tiktok.com/@praderawaterpark_"
       ]
     }
+      ]
+    }
     </script>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <!-- The page is drawn by JavaScript. A crawler or browser that does not run
+         it should still get the facts, not an apology. Keep these in step with
+         the page: hours with the schedule, the phone with the guest line. -->
+    <noscript>
+      <h1>Pradera Islands Waterpark — Lubao, Pampanga</h1>
+      <p>Pradera Islands Waterpark is the water park at Pradera Verde in Lubao, Pampanga, about 90 km north-west of Metro Manila. Twelve attractions: slides, a wave pool, a lazy river, kids' lagoons and rain parks.</p>
+      <p>Address: 01 Pradera Verde, Prado Siongco, Lubao, 2005 Pampanga, Philippines.</p>
+      <p>Park hours: Thursday and Friday 10:00 AM – 5:00 PM; Saturday, Sunday and holidays 9:00 AM – 5:00 PM. Closed Monday to Wednesday, except holidays and select dates.</p>
+      <p>Call or text 0977 810 0808 · sales@praderaislands.com · <a href="/terms/">Guest Terms &amp; Waiver</a></p>
+      <p>Turn on JavaScript to see rates, the open-days calendar and the park map.</p>
+    </noscript>
     <div id="root"></div>
 
     <!-- Netlify Forms: static copy so the build bot registers the inquiry form before React renders -->

@@ -89,25 +89,115 @@ const LIGHT_COLORS = ["#FF8E00", "#FFD23F", "#0AD2F0", "#3AE1B4", "#FFFFFF"];
 const LIGHT_SPANS = Array.from({ length: 10 }, (_, i) => i * 200);
 const GOLD = "#FFD23F";
 
-/* Marker positions as % of the cropped park map (park-map.jpg, 1560x832).
-   Derived from the badge centres on the source primer page. */
-const mapPins = [
-  { name: "Danaw Dapu", x: 41.7, y: 6.4 },
-  { name: "Dapu's Cove", x: 50.8, y: 7.8 },
-  { name: "Jan-Jan's Cove", x: 26.9, y: 18.0 },
-  { name: "Ulan Towers", x: 52.4, y: 45.1 },
-  { name: "Rio de Pradera", x: 66.5, y: 46.9 },
-  { name: "Drizzle District", x: 44.2, y: 57.2 },
-  { name: "Lake Liway", x: 93.8, y: 53.2 },
-  { name: "Amihan Spinner", x: 88.2, y: 67.2 },
-  { name: "Danum 360", x: 12.1, y: 62.5 },
-  { name: "Waves of Laut", x: 25.3, y: 82.9 },
-  { name: "Lunar Speedway", x: 48.7, y: 84.9 },
-  { name: "Habagat Rush", x: 84.9, y: 90.1 },
-  // Venues — resolved from the dining & retail list rather than the ride list.
-  { name: "Sinag", x: 75.6, y: 28.2, venue: true },
-  { name: "Pradera Treasures", x: 69.3, y: 9.6, venue: true },
+/* The interactive park map.
+ *
+ * The picture (public/photos/park-map-2026-12.webp, 2250x1330) is the park
+ * alone, lifted out of Marketing's "PIWP Map (v2026-12-02) - HIGH RES". The
+ * title, legend, printed lists and logo are gone because the page does those
+ * jobs itself; Dapu and Laut were cut out of the same artwork and are laid
+ * back over it as elements of their own (MAP_CHARACTERS), which is what lets
+ * them move. Laut has to stay where the artist put her: her hair hid a corner
+ * of the park, clinic included, and there is nothing drawn underneath.
+ *
+ * Spots are [x, y] as % of that picture. Each is the measured centre of a
+ * badge or icon already printed on the artwork, so a pin is a ring around
+ * something the guest can see rather than a marker of our own. When the map
+ * is re-issued, re-measure: the numbers below belong to this drawing only.
+ *
+ * `no` is the number printed on the map. A name that matches an entry in
+ * `attractions` or `fnb` takes its copy from there; the rest carry `info`.
+ * A kiosk with several branches lists every one of them.
+ */
+const MAP_IMAGE = "/photos/park-map-2026-12.webp";
+const MAP_CHARACTERS = [
+  { name: "dapu", src: "/brand/characters/map-dapu.webp", left: 0, top: 75.56, width: 18.58 },
+  { name: "laut", src: "/brand/characters/map-laut.webp", left: 76.31, top: 52.22, width: 23.69 },
 ];
+const MAP_GROUPS = [
+  { id: "all", label: "Everything" },
+  { id: "kids", label: "Kids' Attractions" },
+  { id: "rides", label: "Attractions" },
+  { id: "dining", label: "Dining & Shops" },
+  { id: "facilities", label: "Facilities" },
+];
+const mapPins = [
+  { name: "Dapu's Cove", no: "01", group: "kids", spots: [[54.0, 55.0]] },
+  { name: "Danaw Dapu", no: "02", group: "kids", spots: [[62.2, 56.9]] },
+  { name: "Jan-Jan's Cove", no: "03", group: "kids", spots: [[67.5, 52.4]] },
+  { name: "Drizzle District", no: "04", group: "kids", spots: [[56.1, 27.4]] },
+  { name: "Ulan Towers", no: "05", group: "kids", spots: [[53.2, 25.5]] },
+  { name: "Rio de Pradera", no: "06", group: "rides", spots: [[39.7, 32.7]] },
+  { name: "Danum Flow", no: "07", group: "rides", spots: [[17.0, 52.8]] },
+  { name: "Lake Liway", no: "08", group: "rides", spots: [[27.3, 37.5]] },
+  { name: "Amihan Spinner", no: "09", group: "rides", spots: [[25.3, 10.3]] },
+  { name: "Habagat Rush", no: "10", group: "rides", spots: [[28.3, 8.4]] },
+  { name: "Lunar Speedway", no: "11", group: "rides", spots: [[43.6, 8.3]] },
+  { name: "Waves of Laut", no: "12", group: "rides", spots: [[72.3, 22.8]] },
+  { name: "Danum 360", no: "13", group: "rides", spots: [[86.0, 22.1]] },
+  { name: "Sinag", group: "dining", spots: [[31.7, 47.6], [27.5, 45.0]] },
+  { name: "Jan-Jan's Snack Shack", group: "dining", spots: [[36.9, 37.0], [59.0, 36.0]] },
+  { name: "Dapu's Pizza Pit", group: "dining", spots: [[28.3, 26.0], [47.6, 34.3], [67.4, 11.5]] },
+  { name: "Pepito's Rice House", group: "dining", spots: [[38.1, 24.6], [64.4, 26.2], [47.4, 47.4]] },
+  { name: "Pradera Treasures", group: "dining", spots: [[36.5, 61.1]] },
+  { name: "New Waters Pavilion", group: "dining", spots: [[78.9, 46.2]],
+    info: { type: "Pavilion", desc: "The big covered pavilion beside Jan-Jan's Cove — shade and space for the whole barkada." } },
+  { name: "Toilets", group: "facilities", spots: [[41.9, 59.5], [64.3, 40.9]],
+    info: { type: "Facility", desc: "By the main entrance, and beside Rio de Pradera on the far side of the park." } },
+  { name: "Showers", group: "facilities", spots: [[43.7, 59.6], [36.0, 12.1]],
+    info: { type: "Facility", desc: "Rinse off by the main entrance or near the slides at the back of the park." } },
+  { name: "Information", group: "facilities", spots: [[27.7, 64.3], [89.7, 55.0]],
+    info: { type: "Facility", desc: "Ask us anything — at the park entrance and beside the clinic." } },
+  { name: "Clinic", group: "facilities", spots: [[87.7, 55.4]],
+    info: { type: "First Aid", desc: "First aid, a short walk from the New Waters Pavilion." } },
+];
+/* Who introduces each spot, and what they say: [character, line].
+ *
+ * Each place is spoken for by the mascot it suits, going by the roles on the
+ * Characters section: Dapu, the children's guide, takes the kids' areas;
+ * Jan-Jan, the park technician, the cove and shack that carry the name and
+ * the facilities a technician keeps running; Laut, fast and fearless, the thrill rides and her wave pool;
+ * Lakandanum, calm spirit of the waters, the slow water and the tables.
+ * The lines restate the descriptions in `attractions` and `fnb` in the
+ * speaker's voice and promise nothing those don't. First draft, written
+ * 6 Dec 2026 and not yet reviewed by Marketing.
+ */
+const MAP_VOICES = {
+  "Dapu's Cove": ["Dapu", "This one's my hideaway! A calm little lagoon with a gentle waterfall — just right for our littlest swimmers."],
+  "Danaw Dapu": ["Dapu", "Come play at my place! Turtle slides and little splashes, and I'll be keeping an eye on everyone."],
+  "Drizzle District": ["Dapu", "Rain and sunshine at the same time! Run through the sprays with me — this one's made for the little ones."],
+  "Ulan Towers": ["Dapu", "Look up! Every level pours and every turn splashes. Bring the whole family and climb with me."],
+  "Dapu's Pizza Pit": ["Dapu", "Hungry? I've got hot pizza by the slice, straight from my own oven."],
+  "Jan-Jan's Cove": ["Jan-Jan", "Welcome to my pond! Glide down the slides, splash off the dock, then go again. It's the most playful corner of the park."],
+  "Jan-Jan's Snack Shack": ["Jan-Jan", "Need a quick bite? My shack has snacks and ice-cold drinks to keep you going between rides."],
+  "Toilets": ["Jan-Jan", "You'll find restrooms by the main entrance, and beside Rio de Pradera on the far side of the park."],
+  "Showers": ["Jan-Jan", "Rinse off by the main entrance, or near the slides at the back of the park."],
+  "Information": ["Jan-Jan", "Lost, or just curious? Ask us anything — at the park entrance and beside the clinic."],
+  "Clinic": ["Jan-Jan", "Bumps and scrapes happen. First aid is right here, a short walk from the New Waters Pavilion."],
+  "Waves of Laut": ["Laut", "My domain! Rolling swells and sun-soaked shores. Jump in and ride the waves with me."],
+  "Amihan Spinner": ["Laut", "Feel the Northeast Monsoon! A spinning vortex — fast, furious and unstoppable. Keep up if you can."],
+  "Habagat Rush": ["Laut", "The Southwest Monsoon at full force. One high-speed plunge, and it'll leave you breathless. I dare you."],
+  "Danum 360": ["Laut", "Three twists, like the bakunawa coiling through the water. Lean in and let it spin you."],
+  "Lunar Speedway": ["Laut", "Six lanes, side by side, racing with the pull of the moon. Pick yours — I'll race you down."],
+  "Danum Flow": ["Laut", "An endless wave is on its way — stand up or bodyboard. I can't wait to surf it with you."],
+  "Rio de Pradera": ["Lakandanum", "Take it slow. Let the river carry you around the heart of Pradera. No rush — just flow."],
+  "Lake Liway": ["Lakandanum", "This is the tambayan. A pool to hang out in, right beside the restaurant and the pool bar."],
+  "Sinag": ["Lakandanum", "Our main restaurant. Warm as sunrise, with flavors as bright as first light. Sit down, stay a while."],
+  "Pepito's Rice House": ["Lakandanum", "Proper Filipino rice plates — sisig, kaldereta, adobo, barbecue. And fried chicken by the bucket for the whole group."],
+  "Pradera Treasures": ["Lakandanum", "Take the islands home with you. Mascot plush, swimwear, towels and more, by the park exit."],
+  "New Waters Pavilion": ["Lakandanum", "The big covered pavilion beside Jan-Jan's Cove. Shade, and room for the whole barkada."],
+};
+/* Zoom steps for the +/- buttons; picking a spot flies to MAP_FOCUS. */
+const MAP_ZOOMS = [1, 2, 3.2];
+const MAP_FOCUS = 2.6;
+/* A view is a zoom and the map point (in %) held at the centre of the frame,
+   kept far enough from the edges that the frame never shows past the artwork. */
+function mapView(s, cx = 50, cy = 50, rx = 1) {
+  /* `rx` is how much of the map's width the frame shows at zoom 1: all of it
+     on a wide screen, about half on a phone, where the frame is taller than
+     the artwork and the map fills its height instead. */
+  const clamp = (v, half) => Math.min(100 - half, Math.max(half, v));
+  return { s, cx: clamp(cx, (50 * rx) / s), cy: clamp(cy, 50 / s) };
+}
 
 const attractions = [
   { name: "Amihan Spinner", desc: "Feel the winds of the Northeast Monsoon in this spinning vortex slide — fast, furious, and unstoppable.", theme: "Wind & Storm", color: COLORS.dagat, logo: "/attractions/amihan-spinner.webp" },
@@ -298,13 +388,12 @@ function dealLine(deal, rates, which) {
 }
 
 
-/* Rest state for the social icons: a quiet tint of the brand colour; solid on hover. */
-const socialIconBg = (name, accent) => `${accent}26`;
-
 
 export default function PraderaIslands() {
   const [activeSection, setActiveSection] = useState("home");
   const [scrolled, setScrolled] = useState(false);
+  // Phones fold the middle of Our Story behind "Read the full story".
+  const [storyOpen, setStoryOpen] = useState(false);
   const [attractionIndex, setAttractionIndex] = useState(0);
   const goAttraction = (dir) => {
     setAttractionIndex((i) => (i + dir + attractions.length) % attractions.length);
@@ -353,8 +442,6 @@ export default function PraderaIslands() {
   // Hero parallax — the photo drifts slower than the page.
   const [heroShift, setHeroShift] = useState(0);
   const [bandShift, setBandShift] = useState(0);
-  const [activePin, setActivePin] = useState(null);
-  const [hoverPin, setHoverPin] = useState(null);
   const [form, setForm] = useState({ name: "", contact: "", email: "", visitDate: "", message: "" });
   const [formState, setFormState] = useState("idle"); // idle | sending | sent | error
   // Honeypot. Hidden from people, irresistible to scrapers. Kept out of `form`
@@ -649,26 +736,135 @@ export default function PraderaIslands() {
 
 
         /* ---- Interactive park map ---- */
-        .map-frame { position: relative; border-radius: 12px; overflow: hidden; line-height: 0;
-          box-shadow: 0 40px 90px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.09); }
-        .map-frame img { transition: transform 0.6s cubic-bezier(0.22,1,0.36,1); }
-        .map-pin { position: absolute; width: 7.2%; aspect-ratio: 1; transform: translate(-50%,-50%);
-          border-radius: 50%; border: 2.5px solid transparent; background: transparent; padding: 0;
+        .map-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 22px; }
+        .map-chip { font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.4px; color: rgba(255,255,255,0.75);
+          padding: 9px 18px; border-radius: 999px; cursor: pointer; background: rgba(255,255,255,0.06);
+          border: 1px solid rgba(255,255,255,0.14); transition: background 0.25s, color 0.25s, border-color 0.25s; }
+        .map-chip:hover { border-color: ${COLORS.orange}; color: #fff; }
+        .map-chip.on { background: ${COLORS.orange}; border-color: ${COLORS.orange}; color: #071228; }
+        .map-chip:focus-visible, .map-item:focus-visible, .map-zoom button:focus-visible { outline: 2px solid ${COLORS.orange}; outline-offset: 3px; }
+        .map-frame { position: relative; border-radius: 12px; overflow: hidden; line-height: 0; background: #fff;
+          box-shadow: 0 40px 90px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.09);
+          cursor: zoom-in; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+        .map-frame { aspect-ratio: 2250 / 1330; }
+        .map-frame.pannable { cursor: grab; }
+        .map-frame.zoomed { touch-action: none; }
+        .map-frame.dragging { cursor: grabbing; }
+        /* The stage is the map at the frame's height; where the frame is
+           narrower than that (phones), the rest is reached by dragging. */
+        .map-stage { position: relative; height: 100%; aspect-ratio: 2250 / 1330; transform-origin: 0 0;
+          transition: transform 0.7s cubic-bezier(0.22,1,0.36,1); will-change: transform; }
+        .map-frame.dragging .map-stage { transition: none; }
+        .map-stage img { width: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+        .map-swipe { display: none; }
+        /* Pins are invisible until asked for: the artwork's own badges are the
+           markers, and a ring on all thirty at once buried the drawing. */
+        .map-pin { position: absolute; z-index: 2; width: 2.7%; aspect-ratio: 1; transform: translate(-50%,-50%);
+          border-radius: 50%; border: 2px solid transparent; background: transparent; padding: 0;
           cursor: pointer; transition: transform 0.3s cubic-bezier(0.22,1,0.36,1), border-color 0.3s, box-shadow 0.3s; }
-        .map-pin::after { content: ""; position: absolute; inset: -6px; border-radius: 50%;
-          border: 2px solid ${COLORS.orange}; opacity: 0; transform: scale(0.75); transition: opacity 0.35s, transform 0.35s; }
+        .map-pin.lit { border-color: #FFD23F; box-shadow: 0 0 0 3px rgba(255,210,63,0.35), 0 0 16px 4px rgba(255,210,63,0.55); }
         .map-pin:hover, .map-pin.on, .map-pin:focus-visible {
-          transform: translate(-50%,-50%) scale(1.22); border-color: ${COLORS.orange};
-          box-shadow: 0 0 0 5px rgba(255,142,0,0.22), 0 14px 30px rgba(0,0,0,0.4); outline: none; }
-        .map-pin:hover::after, .map-pin.on::after { opacity: 1; transform: scale(1); }
-        .map-readout { display: flex; align-items: center; gap: 18px; min-height: 92px; margin-top: 28px;
-          padding: 20px 24px; border-radius: 10px; background: rgba(255,255,255,0.05);
-          border: 1px solid rgba(255,255,255,0.09); font-size: 15px; line-height: 1.5; }
-        .map-readout-logo { width: 58px; height: 58px; flex: 0 0 58px; }
-        .map-hint { color: rgba(255,255,255,0.45); }
+          transform: translate(-50%,-50%) scale(1.3); border-color: ${COLORS.orange};
+          box-shadow: 0 0 0 4px rgba(255,142,0,0.3), 0 8px 18px rgba(0,0,0,0.35); outline: none; }
+        .map-pin.on::after, .map-pin.lit::after { content: ""; position: absolute; inset: -2px; border-radius: 50%;
+          border: 2px solid ${COLORS.orange}; animation: mapPulse 1.6s ease-out infinite; }
+        .map-pin.lit:not(.on)::after { border-color: #FFD23F; animation-duration: 2.4s; }
+        @keyframes mapPulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
+        /* With a category picked, the rest of the park steps back. */
+        .map-stage .map-art { transition: filter 0.4s; }
+        .map-frame.filtered .map-art { filter: saturate(0.55) brightness(0.93); }
+        .map-char { position: absolute; z-index: 1; height: auto; pointer-events: none;
+          filter: drop-shadow(0 10px 14px rgba(7,18,40,0.25)); animation: mapBob 5s ease-in-out infinite; }
+        .map-char.laut { animation-duration: 6.5s; animation-delay: -2s; }
+        @keyframes mapBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2%); } }
+        .map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+        .map-group { grid-column: 1 / -1; margin: 10px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 1.8px;
+          text-transform: uppercase; color: ${COLORS.orange}; }
+        .map-group:first-child { margin-top: 0; }
+        .map-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; line-height: 1; }
+        .map-zoom button { font: inherit; width: 40px; height: 40px; border-radius: 10px; border: 0; cursor: pointer;
+          font-size: 22px; font-weight: 600; color: #fff; background: rgba(7,18,40,0.82);
+          box-shadow: 0 6px 16px rgba(0,0,0,0.3); transition: background 0.2s, opacity 0.2s; }
+        .map-zoom button:hover:not(:disabled) { background: ${COLORS.orange}; color: #071228; }
+        .map-zoom button:disabled { opacity: 0.4; cursor: default; }
+        /* The readout is a mascot and what it says: picture on the left,
+           speech bubble on the right with its tail towards the speaker. */
+        .map-readout { display: flex; align-items: flex-end; gap: 14px; min-height: 150px; font-size: 14.5px; line-height: 1.45; }
+        .map-speaker { flex: 0 0 auto; height: 140px; width: auto; max-width: 30%; object-fit: contain; object-position: bottom;
+          filter: drop-shadow(0 10px 14px rgba(0,0,0,0.35)); animation: mapPop 0.4s cubic-bezier(0.22,1,0.36,1); }
+        @keyframes mapPop { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
+        .map-say { position: relative; flex: 1 1 0; min-width: 0; align-self: center; padding: 14px 16px; border-radius: 16px;
+          background: #fff; color: ${COLORS.hiraya}; box-shadow: 0 14px 30px rgba(0,0,0,0.3); }
+        .map-say::before { content: ""; position: absolute; left: -9px; bottom: 26px; border: 9px solid transparent;
+          border-left: 0; border-right-color: #fff; }
+        .map-say p { margin: 0; }
+        .map-say-who { margin-bottom: 4px; font-size: 10px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: ${COLORS.dagat}; }
+        .map-say-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; line-height: 1.25; }
+        .map-say-head strong { display: block; font-size: 15.5px; }
+        .map-say-head em { font-style: normal; font-size: 12px; font-weight: 600; color: ${COLORS.dagat}; }
+        .map-readout-logo { width: 46px; height: 46px; flex: 0 0 46px; object-fit: contain; }
+        .map-no { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+          width: 26px; height: 26px; border-radius: 50%; font-size: 11px; font-weight: 700; color: #fff;
+          background: linear-gradient(180deg, ${COLORS.janjan}, ${COLORS.dagat}); border: 1.5px solid rgba(255,255,255,0.85); }
+        .map-no.dot { background: #FFD23F; color: #071228; }
+        .map-readout .map-no { width: 46px; height: 46px; font-size: 18px; }
+        .map-soon { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 700;
+          letter-spacing: 1.2px; text-transform: uppercase; color: #071228; background: #FFD23F; vertical-align: middle; }
+        .map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 16px; align-content: start; }
+        /* Wide screens: the list and the readout stand beside the map and take
+           their height from it, the list scrolling inside whatever is left. */
+        @media (min-width: 1100px) {
+          .map-layout { grid-template-columns: minmax(0, 1fr) 330px; }
+          .map-side { position: relative; }
+          .map-side-in { position: absolute; inset: 0; display: flex; flex-direction: column; }
+          /* A fixed height, room for the longest line (Pepito's, 224px): if the
+             readout grew with each spot, hovering the list would push the list
+             down under the pointer, land on another item, and flicker. */
+          .map-readout { flex: 0 0 236px; height: 236px; min-height: 0; gap: 10px; }
+          .map-speaker { height: 150px; max-width: 28%; }
+          .map-say { font-size: 13.5px; padding: 12px 14px; align-self: flex-end; margin-bottom: 14px; }
+          .map-list { grid-template-columns: minmax(0, 1fr); flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 6px;
+            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
+          .map-item { padding: 8px 12px; }
+          .map-item:hover { transform: none; }
+        }
+        .map-item { font: inherit; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+          padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.85);
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+          transition: background 0.25s, border-color 0.25s, transform 0.25s; }
+        .map-item:hover { border-color: ${COLORS.orange}88; background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+        .map-item.on { border-color: ${COLORS.orange}; background: rgba(255,142,0,0.14); color: #fff; }
         @media (max-width: 700px) {
-          .map-readout { flex-direction: column; text-align: center; gap: 12px; }
-          .map-pin { width: 9%; }
+          .map-speaker { height: 120px; }
+          .map-frame { aspect-ratio: 4 / 5; }
+          .map-pin { width: 3%; border-width: 1.5px; }
+          .map-swipe { display: block; position: absolute; z-index: 3; left: 50%; top: 12px; transform: translateX(-50%);
+            padding: 7px 14px; border-radius: 999px; background: rgba(7,18,40,0.82); color: #fff; line-height: 1.2;
+            font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; transition: opacity 0.4s; }
+          .map-swipe.off { opacity: 0; }
+          .map-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .map-item { padding: 9px 10px; font-size: 13px; }
+          /* Folded list: a header per group, one open at a time */
+          .map-fold-hint { margin: 14px 0 -6px; font-size: 12px; color: rgba(255,255,255,0.55); text-align: center; }
+          .map-list.folded { display: flex; flex-direction: column; gap: 8px; }
+          .map-fold { border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); overflow: hidden;
+            transition: border-color 0.25s, background 0.25s; }
+          .map-fold.open { border-color: ${COLORS.orange}88; background: rgba(255,255,255,0.06); }
+          .map-fold-head { font: inherit; width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+            border: 0; background: none; cursor: pointer; text-align: left; color: #fff; font-size: 14px; font-weight: 700; }
+          .map-fold-head > span:first-child { flex: 1 1 auto; }
+          .map-fold-count { min-width: 26px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 700;
+            color: #071228; background: ${COLORS.orange}; }
+          .map-fold-arrow { flex: 0 0 auto; color: rgba(255,255,255,0.7); transition: transform 0.25s; }
+          .map-fold.open .map-fold-arrow { transform: rotate(180deg); }
+          .map-fold-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 12px 12px;
+            animation: mapFoldIn 0.25s ease-out; }
+          @keyframes mapFoldIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .map-stage { transition: none; }
+          .map-pin.on::after, .map-pin.lit::after, .map-char, .map-fold-items { animation: none; }
+          .map-fold-arrow { transition: none; }
         }
 
         /* ---- Intro splash: a body of water that drains downward ---- */
@@ -742,7 +938,7 @@ export default function PraderaIslands() {
         .hero-copy { animation: fadeUp 1.2s cubic-bezier(0.22,1,0.36,1) 4.0s both; }
 
         /* ---- Water-cut section edges ---- */
-        .wave-edge { display: block; width: 100%; height: clamp(38px, 6vw, 84px); line-height: 0; }
+        .wave-edge { display: block; width: 100%; height: clamp(38px, 6vw, 84px); line-height: 0; position: relative; z-index: 1; margin: -1px 0; }
         .wave-edge svg { width: 100%; height: 100%; display: block; }
 
         /* Reduced motion: only the large hero push-in is suppressed. */
@@ -771,6 +967,7 @@ export default function PraderaIslands() {
         .gallery-tile { transition: transform 0.5s cubic-bezier(0.22,1,0.36,1), box-shadow 0.5s ease; }
         .gallery-tile:hover { transform: translateY(-8px) scale(1.015); box-shadow: 0 28px 56px rgba(0,0,0,0.42); z-index: 3; }
         .cta-mascot { transition: opacity 0.3s; }
+        @media (prefers-reduced-motion: reduce) { .cta-mascot.float-anim { animation: none; } }
         @media (max-width: 1000px) {
           .cta-mascot:nth-of-type(2), .cta-mascot:nth-of-type(3) { display: none; }
           .cta-mascot { opacity: 0.5 !important; height: clamp(100px, 20vw, 150px) !important; }
@@ -783,6 +980,53 @@ export default function PraderaIslands() {
         .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
         /* For short lists: collapse empty tracks, cap card width, centre the row */
         .grid-cards--center { grid-template-columns: repeat(auto-fit, minmax(280px, 360px)); justify-content: center; }
+
+        /* Our Story: no dead white strip under the copy, and on phones the two
+           middle paragraphs fold away behind a button. */
+        .section-pad.story-section { padding-bottom: 96px; }
+        .story-toggle { display: none; margin-top: 14px; padding: 0; border: 0; background: none; cursor: pointer;
+          font-family: 'Kanit', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: ${COLORS.dagat}; }
+        .story-toggle::after { content: " ↓"; }
+        .story-copy.open .story-toggle::after { content: " ↑"; }
+        @media (max-width: 700px) {
+          .section-pad.story-section { padding-bottom: 80px; }
+          .story-copy p { font-size: 15.5px !important; margin-bottom: 14px !important; }
+          .story-copy:not(.open) .story-more { display: none; }
+          .story-toggle { display: inline-block; margin-bottom: 36px; }
+        }
+
+        /* Characters: all four in one row on desktop, two by two on tablets,
+           and a swipeable row on phones so the crew isn't 2,700px of scroll. */
+        .crew-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+        @media (max-width: 1100px) { .crew-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 700px) {
+          .crew-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px;
+            margin: 0 -6%; padding: 4px 6% 18px; scrollbar-width: none; }
+          .crew-row::-webkit-scrollbar { display: none; }
+          .crew-row > * { flex: 0 0 76%; scroll-snap-align: center; }
+          .crew-row .crew-img { height: 230px !important; }
+          .crew-row .crew-stage { min-height: 270px !important; }
+          .crew-swipe { display: block !important; }
+        }
+        .crew-swipe { display: none; text-align: center; margin-top: 4px; font-size: 11px; letter-spacing: 1.6px;
+          text-transform: uppercase; color: #8a8ca0; font-family: 'Kanit', sans-serif; }
+
+        /* Dining: rows of three that centre the leftovers (3 + 2), instead of
+           a lone card on its own row. On phones each venue becomes a compact
+           row — logo on the left, words on the right. */
+        .venue-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+        .venue-grid > * { flex: 0 1 calc((100% - 48px) / 3); min-width: 280px; }
+        @media (max-width: 700px) {
+          .venue-grid { gap: 12px; }
+          .venue-grid > * { flex-basis: 100%; min-width: 0; }
+          .venue-card { display: grid; grid-template-columns: 60px 1fr; column-gap: 16px; align-items: start; padding: 18px 18px 20px !important; }
+          .venue-card .venue-logo-slot { grid-row: 1 / span 3; height: 60px; margin: 2px 0 0; justify-content: center; }
+          .venue-card .venue-logo-slot img { height: 56px !important; max-width: 60px; object-fit: contain; }
+          .venue-card .venue-logo-placeholder { height: 56px; width: 56px; }
+          .venue-card .eyebrow { margin-bottom: 4px !important; }
+          .venue-card h3 { font-size: 19px !important; margin-bottom: 6px !important; }
+          .venue-card p { font-size: 13.5px !important; }
+        }
 
         /* ---- Rates: ticket cards ---- */
         .avp-band { background: #050d1f; line-height: 0; }
@@ -831,7 +1075,15 @@ export default function PraderaIslands() {
         .promo-link { background: none; border: 0; padding: 0; font: inherit; color: ${COLORS.orange}; font-weight: 700; cursor: pointer; text-decoration: underline; margin: 0 4px; }
         @media (max-width: 960px) { .ticket-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 520px) { .season-switch { width: 100%; } .season-switch button { flex: 1 1 0; min-width: 0; padding: 9px 8px 10px; }
-          .ticket-grid { grid-template-columns: 1fr; } .promo-callout { flex-direction: column; align-items: flex-start; } }
+          .promo-callout { flex-direction: column; align-items: flex-start; }
+          /* Phones keep two tickets per row (2 × 2) — one per row was 1,800px of scroll */
+          .ticket-grid { gap: 10px; }
+          .ticket { padding: 16px 14px 16px; gap: 14px; }
+          .ticket-name { font-size: 16.5px; }
+          .ticket-note { font-size: 11px; }
+          .ticket-when { font-size: 9px; letter-spacing: 1.2px; }
+          .ticket-price { font-size: 23px; }
+          .ticket-prices { gap: 10px; } }
 
         /* ---- Find Us: address card, hours, contact ---- */
         .findus-map { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 12px; text-decoration: none;
@@ -937,12 +1189,13 @@ export default function PraderaIslands() {
         .cal-legend .cal-swatch:not(:first-child) { margin-left: 10px; }
         @media (max-width: 820px) { .guide-grid { grid-template-columns: 1fr; } }
         @media (max-width: 1000px) { .rules-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        @media (max-width: 720px) { .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 420px) { .rules-grid { gap: 8px; } .rule { flex-direction: column; text-align: center; gap: 10px; padding: 14px 10px; } .rule-label { font-size: 12.5px; } }
+        @media (max-width: 720px) { .rules-grid { gap: 8px; } .rule { flex-direction: column; text-align: center; gap: 8px; padding: 12px 6px; }
+          .rule-icon { flex-basis: 38px; width: 38px; height: 38px; border-width: 2.5px; } .rule-icon svg { width: 20px; height: 20px; }
+          .rule-label { font-size: 11.5px; line-height: 1.3; } }
 
         .carousel-3d-wrap { position: relative; perspective: 1600px; padding: 0; }
         .carousel-3d-stage { position: relative; height: clamp(380px, 44vw, 500px); transform-style: preserve-3d; display: flex; align-items: center; justify-content: center; }
-        .carousel-3d-card { position: absolute; top: 50%; left: 50%; width: clamp(300px, 38vw, 460px); height: auto; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease, box-shadow 0.6s ease; box-shadow: 0 30px 60px rgba(0,35,123,0.18); will-change: transform, opacity; }
+        .carousel-3d-card { position: absolute; top: 50%; left: 50%; width: clamp(300px, 38vw, 460px); height: auto; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease, filter 0.6s ease, box-shadow 0.6s ease; box-shadow: 0 30px 60px rgba(0,35,123,0.18); will-change: transform, opacity; }
         .carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 20; width: 52px; height: 52px; border-radius: 999px; border: none; background: #fff; color: ${COLORS.hiraya}; font-size: 30px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: 0 10px 28px rgba(0,35,123,0.22); display: flex; align-items: center; justify-content: center; transition: transform 0.2s, background 0.2s, color 0.2s; }
         .carousel-arrow:hover { background: ${COLORS.orange}; color: #fff; transform: translateY(-50%) scale(1.1); }
         .carousel-dots { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
@@ -1375,11 +1628,11 @@ export default function PraderaIslands() {
       {holiday && <HolidayBand schedule={schedule} onSeeDays={() => scrollTo("guide")} />}
 
       {/* BRAND STORY */}
-      <section className="section-pad" style={{ background: "#fff", position: "relative", overflow: "hidden" }}>
+      <section className="section-pad story-section" style={{ background: "#fff", position: "relative", overflow: "hidden" }}>
 
         <div style={{ maxWidth: 1240, margin: "0 auto", position: "relative" }}>
           <div className="grid-2">
-            <div>
+            <div className={"story-copy" + (storyOpen ? " open" : "")}>
               <div className="eyebrow" style={{ color: COLORS.orange, marginBottom: 16 }}>Our Story</div>
               <h2 className="display" style={{ fontSize: "clamp(40px, 6vw, 72px)", fontWeight: 900, lineHeight: 0.95, textTransform: "uppercase", marginBottom: 28, color: COLORS.hiraya }}>
                 Where Fun
@@ -1388,15 +1641,18 @@ export default function PraderaIslands() {
               <p className="body" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 20 }}>
                 At Pradera Islands Waterpark, <strong style={{ color: COLORS.hiraya }}>the rush of being together becomes something we can jump into</strong>.
               </p>
-              <p className="body" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 20 }}>
+              <p className="body story-more" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 20 }}>
                 Built on the <strong style={{ color: COLORS.hiraya }}>Kapampangan tradition of Báyung Danum</strong>, Pradera Islands Waterpark celebrates <strong style={{ color: COLORS.hiraya }}>a more heartfelt meaning of abundance</strong> — the extraordinary rush of joy that comes from being together with the people who matter most.
               </p>
-              <p className="body" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 20 }}>
+              <p className="body story-more" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 20 }}>
                 Here, water sets that excitement in motion. Every splash, wave, and slide pulls you and your loved ones from one thrill to the next, creating an experience that's impossible not to get swept up in.
               </p>
-              <p className="body" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 40 }}>
+              <p className="body" style={{ fontSize: 17, color: "#3a3a4a", marginBottom: 0 }}>
                 When the thrill of the water collides with the joy of being with your favorite people, there's only one thing left to do: <strong style={{ color: COLORS.orange }}>Ride the Rush.</strong>
               </p>
+              <button type="button" className="story-toggle" aria-expanded={storyOpen} onClick={() => setStoryOpen((o) => !o)}>
+                {storyOpen ? "Show less" : "Read the full story"}
+              </button>
             </div>
 
             <div style={{ position: "relative" }}>
@@ -1458,14 +1714,16 @@ export default function PraderaIslands() {
         />
         <div style={{
           position: "absolute", inset: 0, zIndex: 1,
-          background: "linear-gradient(90deg, rgba(0,15,45,0.90) 0%, rgba(0,20,60,0.72) 45%, rgba(0,25,75,0.35) 100%)",
+          // Two washes: left-to-right for the copy, plus an even dimming so the
+          // bright slides never fight the words (on phones they sit right behind them).
+          background: "linear-gradient(180deg, rgba(0,15,45,0.30) 0%, rgba(0,15,45,0.45) 100%), linear-gradient(90deg, rgba(0,15,45,0.92) 0%, rgba(0,20,60,0.78) 45%, rgba(0,25,75,0.40) 100%)",
         }} />
         <div style={{ position: "relative", zIndex: 2, maxWidth: 1240, margin: "0 auto", padding: "72px 6%", width: "100%" }}>
           <div className="reveal" style={{ maxWidth: 620, marginBottom: 44 }}>
             <div className="eyebrow" style={{ color: COLORS.orange, marginBottom: 16, letterSpacing: 4 }}>Lubao, Pampanga</div>
             <h2 className="display" style={{
               fontSize: "clamp(30px, 4.4vw, 52px)", fontWeight: 900, color: "#fff",
-              lineHeight: 1.08, letterSpacing: -0.5, margin: 0,
+              lineHeight: 1, letterSpacing: -0.5, margin: 0, textTransform: "uppercase",
             }}>
               Twelve attractions, one <span style={{ color: COLORS.orange }}>island of water</span>.
             </h2>
@@ -1544,7 +1802,10 @@ export default function PraderaIslands() {
                 overflow: "hidden",
                 border: "1px solid #eaecf4",
                 transform,
-                opacity: visible ? (abs === 0 ? 1 : abs === 1 ? (isNarrow ? 0.32 : 0.75) : 0.35) : 0,
+                // Side cards stay solid and are dimmed with a filter instead of
+                // made see-through, so they don't bleed into each other.
+                opacity: visible ? (isNarrow && abs === 1 ? 0.32 : 1) : 0,
+                filter: abs === 0 || isNarrow ? "none" : abs === 1 ? "brightness(0.96) saturate(0.9)" : "brightness(0.9) saturate(0.7)",
                 pointerEvents: abs === 0 ? "auto" : "none",
                 zIndex: 10 - abs,
                 cursor: abs === 0 ? "default" : "pointer",
@@ -1559,7 +1820,7 @@ export default function PraderaIslands() {
                 }}>
                   {a.image && (
                     <>
-                      <img src={a.image} alt={a.name} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                      <img src={a.image} alt={`${a.name}, ${a.theme.toLowerCase()} at Pradera Islands Waterpark`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
                       {/* The logo lands mid-frame, where a bright sky or pale
                           concrete would swallow it. A band of shade across the
                           middle keeps it readable on any photo. */}
@@ -1629,6 +1890,9 @@ export default function PraderaIslands() {
           </div>
         </div>
       </section>
+
+      <WaveEdge from="#fff" to="#071228" />
+
       {/* RATES — ticket cards on the dark ground, placed right after Attractions per the nav order */}
       <section id="rates" style={{ background: "#071228", padding: "clamp(72px,8vw,110px) 6%", position: "relative", overflow: "hidden" }}>
         <div style={{ maxWidth: 1240, margin: "0 auto" }}>
@@ -1740,6 +2004,8 @@ export default function PraderaIslands() {
       </section>
 
 
+      <WaveEdge from="#071228" to="#fff" />
+
       {/* CHARACTERS */}
       <section id="characters" className="section-pad" style={{
         background: "#fff",
@@ -1757,7 +2023,7 @@ export default function PraderaIslands() {
             </p>
           </div>
 
-          <div className="grid-cards">
+          <div className="crew-row">
             {characters.map((c, ci) => (
               <Tilt key={c.name} className="reveal" data-reveal-delay={ci * 90} max={8}>
               <div className="card" style={{
@@ -1767,7 +2033,7 @@ export default function PraderaIslands() {
                 background: "#fff",
                 height: "100%",
               }}>
-                <div style={{
+                <div className="crew-stage" style={{
                   background: `linear-gradient(160deg, ${c.color} 0%, ${c.color}88 100%)`,
                   padding: c.image ? "28px 20px 20px" : "56px 24px 44px",
                   textAlign: "center",
@@ -1780,7 +2046,7 @@ export default function PraderaIslands() {
                   <div className="crew-ground" />
                   <span className="crew-role-pill">{c.role}</span>
                   {c.image ? (
-                    <img src={c.image} alt={c.name} className="crew-img" style={{ width: "auto", maxWidth: "100%", height: 300, objectFit: "contain", display: "block", margin: "0 auto", position: "relative", zIndex: 1, filter: "drop-shadow(0 14px 28px rgba(0,0,0,0.25))" }} />
+                    <img src={c.image} alt={`${c.name}, ${c.role} — Pradera Islands Waterpark mascot`} className="crew-img" style={{ width: "auto", maxWidth: "100%", height: 300, objectFit: "contain", display: "block", margin: "0 auto", position: "relative", zIndex: 1, filter: "drop-shadow(0 14px 28px rgba(0,0,0,0.25))" }} />
                   ) : (
                     <svg viewBox="0 0 80 80" width="80" height="80" style={{ margin: "0 auto", position: "relative", zIndex: 1, filter: "drop-shadow(0 6px 20px rgba(0,0,0,0.2))" }}>
                       <circle cx="40" cy="40" r="32" fill="rgba(255,255,255,0.2)" />
@@ -1799,6 +2065,7 @@ export default function PraderaIslands() {
               </Tilt>
             ))}
           </div>
+          <div className="crew-swipe" aria-hidden="true">← Swipe to meet the crew →</div>
         </div>
       </section>
 
@@ -1823,9 +2090,9 @@ export default function PraderaIslands() {
             </p>
           </div>
 
-          <div className="grid-cards grid-cards--center">
+          <div className="venue-grid">
             {fnb.map((f, fi) => (
-              <div key={f.name} className="card lift reveal" data-reveal-delay={fi * 90} style={{
+              <div key={f.name} className="card lift reveal venue-card" data-reveal-delay={fi * 90} style={{
                 background: "rgba(255,255,255,0.06)",
                 backdropFilter: "blur(14px)",
                 border: "1px solid rgba(255,255,255,0.1)",
@@ -1872,57 +2139,16 @@ export default function PraderaIslands() {
               The Waterpark <span style={{ color: COLORS.orange }}>Map</span>
             </h2>
             <p className="body" style={{ fontSize: 16, color: "rgba(255,255,255,0.6)", marginTop: 18 }}>
-              Tap a marker to see the attraction or venue.
+              Tap the map to zoom in, drag to look around, or pick a spot below and we'll take you there.
             </p>
           </div>
 
-          <div className="reveal map-frame">
-            <img src="/photos/park-map.webp" alt="Pradera Islands Waterpark map" style={{ width: "100%", display: "block" }} />
-            {mapPins.map((p) => {
-              const ride = (p.venue ? fnb : attractions).find((a) => a.name === p.name);
-              const on = (hoverPin || activePin) === p.name;
-              return (
-                <button
-                  key={p.name}
-                  type="button"
-                  className={`map-pin${on ? " on" : ""}`}
-                  style={{ left: `${p.x}%`, top: `${p.y}%` }}
-                  onMouseEnter={() => setHoverPin(p.name)}
-                  onFocus={() => setHoverPin(p.name)}
-                  onMouseLeave={() => setHoverPin(null)}
-                  onBlur={() => setHoverPin(null)}
-                  onClick={() => setActivePin(activePin === p.name ? null : p.name)}
-                  aria-label={ride ? `${p.name} — ${ride.theme || ride.type}` : p.name}
-                />
-              );
-            })}
-          </div>
-
-          {/* Info panel — reads out whichever pin is active */}
-          <div className="map-readout" aria-live="polite">
-            {(() => {
-              const sel = (hoverPin || activePin);
-              const ride = attractions.find((a) => a.name === sel) || fnb.find((v) => v.name === sel);
-              if (!ride) {
-                return <span className="map-hint">Tap any marker to see the attraction or venue.</span>;
-              }
-              return (
-                <>
-                  {ride.logo && <img src={ride.logo} alt="" className="map-readout-logo" />}
-                  <span>
-                    <strong style={{ color: "#fff" }}>{ride.name}</strong>
-                    <em style={{ color: COLORS.orange, fontStyle: "normal" }}> · {ride.theme || ride.type}</em>
-                    <span style={{ display: "block", color: "rgba(255,255,255,0.62)", marginTop: 4 }}>{ride.desc}</span>
-                  </span>
-                </>
-              );
-            })()}
-          </div>
+          <ParkMap />
         </div>
       </section>
 
       {/* GALLERY */}
-      <section id="gallery" className="section-pad" style={{ background: "#0a1730", position: "relative", overflow: "hidden" }}>
+      <section id="gallery" className="section-pad" style={{ background: "#071228", position: "relative", overflow: "hidden" }}>
         <div style={{ maxWidth: 1240, margin: "0 auto", position: "relative" }}>
           <div className="reveal" style={{ textAlign: "center", marginBottom: 48 }}>
             <div className="eyebrow" style={{ color: COLORS.orange, marginBottom: 14 }}>The Park in Real Life</div>
@@ -1949,12 +2175,14 @@ export default function PraderaIslands() {
         </div>
       </section>
 
+      <WaveEdge from="#071228" to="#fff" />
+
       {/* OPEN DAYS CALENDAR + TRAVEL GUIDE — agreed 5 Oct 2026 */}
       <section id="guide" style={{ background: "#fff", padding: "clamp(72px,8vw,110px) 6%" }}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-          <div className="reveal" style={{ marginBottom: 36 }}>
+          <div className="reveal" style={{ marginBottom: 44, textAlign: "center" }}>
             <div className="eyebrow" style={{ color: COLORS.orange, marginBottom: 14 }}>Plan Your Visit</div>
-            <h2 className="display" style={{ fontSize: "clamp(36px, 5vw, 56px)", fontWeight: 900, color: COLORS.hiraya, margin: 0, lineHeight: 1.05, textTransform: "uppercase" }}>
+            <h2 className="display" style={{ fontSize: "clamp(38px, 6vw, 68px)", fontWeight: 900, color: COLORS.hiraya, margin: 0, lineHeight: 0.95, textTransform: "uppercase" }}>
               Travel <span style={{ color: COLORS.dagat }}>Guide</span>
             </h2>
           </div>
@@ -2063,7 +2291,8 @@ export default function PraderaIslands() {
           { src: "/brand/characters/laut.webp",       right: "15%", bottom: 0, height: "clamp(135px, 16vw, 235px)", delay: 0.6 },
           { src: "/brand/characters/dapu.webp",       right: "1%", bottom: 28, height: "clamp(120px, 13vw, 195px)", delay: 1.8 },
         ].map((ch, i) => (
-          <img key={i} className="cta-mascot" src={ch.src} alt="" aria-hidden="true" style={{
+          <img key={i} className="cta-mascot float-anim" src={ch.src} alt="" aria-hidden="true" style={{
+            animationDelay: `${ch.delay}s`,
             position: "absolute",
             bottom: ch.bottom, left: ch.left, right: ch.right,
             height: ch.height, width: "auto", objectFit: "contain",
@@ -2089,7 +2318,7 @@ export default function PraderaIslands() {
 
       {/* VISIT / CONTACT */}
       <section id="visit" className="section-pad" style={{
-        background: "#05050f",
+        background: "#071228",
         color: "#fff",
         position: "relative",
         overflow: "hidden",
@@ -2294,7 +2523,7 @@ export default function PraderaIslands() {
 
       {/* FOOTER */}
       <footer style={{
-        background: "#030310",
+        background: "#050d1f",
         padding: "48px 6%",
         borderTop: "1px solid rgba(255,255,255,0.06)",
         display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -2324,47 +2553,6 @@ export default function PraderaIslands() {
               the same page, so it has to exist as its own URL. */}
           <span style={{ margin: "0 8px" }}>·</span>
           <a href="/terms/" style={{ color: "rgba(255,255,255,0.55)", textDecoration: "none", borderBottom: "1px solid rgba(255,255,255,0.22)" }}>Guest Terms &amp; Waiver</a>
-        </div>
-        <div style={{ display: "flex", gap: 14 }}>
-          {SOCIALS.map(({ name, url, accent, path }) => {
-            const iconStyle = {
-              width: 46, height: 46, borderRadius: "50%",
-              display: "inline-flex", alignItems: "center", justifyContent: "center",
-              background: socialIconBg(name, accent),
-              boxShadow: "0 6px 14px rgba(0,0,0,0.25)",
-              border: `1px solid ${accent}8c`,
-              color: url ? "#fff" : "rgba(255,255,255,0.3)",
-              textDecoration: "none",
-              cursor: url ? "pointer" : "not-allowed",
-              transition: "transform 0.25s cubic-bezier(.2,.8,.2,1), background 0.25s, border-color 0.25s, box-shadow 0.25s",
-              backdropFilter: "blur(6px)",
-            };
-            const svg = (
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">{path}</svg>
-            );
-            return url ? (
-              <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={name}
-                style={iconStyle}
-                onMouseEnter={e => {
-                  e.currentTarget.style.transform = "translateY(-4px) scale(1.08)";
-                  e.currentTarget.style.background = accent;
-                  e.currentTarget.style.borderColor = accent;
-                  e.currentTarget.style.boxShadow = `0 12px 28px ${accent}55`;
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.transform = "translateY(0) scale(1)";
-                  e.currentTarget.style.background = socialIconBg(name, accent);
-                  e.currentTarget.style.borderColor = `${accent}8c`;
-                  e.currentTarget.style.boxShadow = "0 6px 14px rgba(0,0,0,0.25)";
-                }}>
-                {svg}
-              </a>
-            ) : (
-              <span key={name} title={`${name} — coming soon`} aria-label={`${name} coming soon`} style={iconStyle}>
-                {svg}
-              </span>
-            );
-          })}
         </div>
       </footer>
 
@@ -2629,6 +2817,273 @@ const AVP = {
   landscape: { src: "/video/avp-landscape.mp4", poster: "/video/avp-landscape-poster.webp" },
   portrait: { src: "/video/avp-portrait.mp4", poster: "/video/avp-portrait-poster.webp" },
 };
+
+/* The park map: filter chips, a map you can zoom and drag, and beside it (or
+ * under it, on a narrow screen) a readout for the chosen spot and the list.
+ *
+ * The list is the dependable way in. On a phone the artwork is some 340px
+ * wide and a badge on it a few pixels across, so nobody can be asked to hit
+ * one; tapping the map zooms in first, and every spot is also a full-size
+ * button that flies the map to it.
+ */
+function ParkMap() {
+  const [group, setGroup] = useState("all");
+  const [sel, setSel] = useState(null);      // name of the chosen spot
+  const [hover, setHover] = useState(null);
+  const [rawView, setView] = useState(() => mapView(1));
+  const [rx, setRx] = useState(1);
+  const [dragging, setDragging] = useState(false);
+  /* Phones fold the list into one open group at a time; desktop has the room
+     to show it all beside the map. */
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
+  const [openGroup, setOpenGroup] = useState(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 700px)");
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener ? mq.addEventListener("change", onChange) : mq.addListener(onChange);
+    return () => (mq.removeEventListener ? mq.removeEventListener("change", onChange) : mq.removeListener(onChange));
+  }, []);
+  const frameRef = useRef(null);
+  const stageRef = useRef(null);
+  const drag = useRef(null);
+  const dragged = useRef(false);
+
+  /* On a phone the frame is taller than the artwork, so the map fills its
+     height and only part of its width is in view: the whole park at 340px
+     across was too small to read. Measure that share, and keep measuring,
+     since turning the phone changes it. */
+  useEffect(() => {
+    const frame = frameRef.current, stage = stageRef.current;
+    if (!frame || !stage) return undefined;
+    const measure = () => { if (stage.offsetWidth) setRx(Math.min(1, frame.clientWidth / stage.offsetWidth)); };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(frame);
+    return () => ro.disconnect();
+  }, []);
+  const mv = (s, cx, cy) => mapView(s, cx, cy, rx);
+  const view = mv(rawView.s, rawView.cx, rawView.cy);
+  const pannable = view.s > 1 || rx < 0.99;
+  /* A phone already starts about twice as close, so it flies in less far. */
+  const focus = 1 + (MAP_FOCUS - 1) * rx;
+  const [panned, setPanned] = useState(false);
+  const moved = panned || view.s > 1 || !!sel;
+
+  const lookup = (name) => {
+    const pin = mapPins.find((p) => p.name === name);
+    const src = attractions.find((a) => a.name === name) || fnb.find((v) => v.name === name) || (pin && pin.info);
+    const [by, say] = MAP_VOICES[name] || [];
+    return pin && src ? { ...src, name, no: pin.no, places: pin.spots.length, by: by || "Dapu", say: say || src.desc } : null;
+  };
+
+  /* One branch: fly to it. Several: pull back so they are all in view, or,
+     where the frame cannot hold the whole map, at least the first of them. */
+  const choose = (name, spot) => {
+    if (sel === name && !spot) { setSel(null); setView(mv(1, view.cx, view.cy)); return; }
+    const pin = mapPins.find((p) => p.name === name);
+    const at = spot || pin.spots[0];
+    setSel(name);
+    setOpenGroup(pin.group);
+    setView(spot || pin.spots.length === 1 ? mv(Math.max(view.s, focus), at[0], at[1]) : mv(1, at[0], at[1]));
+  };
+  const fromList = (name) => {
+    choose(name);
+    const el = frameRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const pickGroup = (id) => {
+    setGroup(id);
+    setOpenGroup(id === "all" ? null : id);
+    setView(mv(1, view.cx, view.cy));
+    if (sel && id !== "all" && mapPins.find((p) => p.name === sel).group !== id) setSel(null);
+  };
+  const step = (dir) => {
+    const next = dir > 0
+      ? MAP_ZOOMS.find((z) => z > view.s + 0.01)
+      : [...MAP_ZOOMS].reverse().find((z) => z < view.s - 0.01);
+    if (next) setView(mv(next, view.cx, view.cy));
+  };
+
+  /* Dragging pans whenever there is map out of view. Capture only starts once
+     the pointer has really moved, so a plain tap still reaches the pin
+     underneath. */
+  const onPointerDown = (e) => {
+    if (!pannable || e.target.closest(".map-zoom")) return;
+    drag.current = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy, id: e.pointerId };
+  };
+  const onPointerMove = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!dragged.current && Math.hypot(dx, dy) < 6) return;
+    if (!dragged.current) {
+      dragged.current = true;
+      setDragging(true);
+      setPanned(true);
+      try { frameRef.current.setPointerCapture(d.id); } catch (err) { /* pointer already gone */ }
+    }
+    const el = stageRef.current;
+    setView(mv(view.s, d.cx - (dx / (el.offsetWidth * view.s)) * 100, d.cy - (dy / (el.offsetHeight * view.s)) * 100));
+  };
+  const endDrag = () => {
+    drag.current = null;
+    setDragging(false);
+    /* The click that follows a drag still has to be swallowed; clear the
+       flag after it has had its chance to fire. */
+    if (dragged.current) setTimeout(() => { dragged.current = false; }, 0);
+  };
+  const onFrameClick = (e) => {
+    if (dragged.current || e.target.closest(".map-pin, .map-zoom") || view.s !== 1) return;
+    const r = stageRef.current.getBoundingClientRect();
+    setView(mv(MAP_ZOOMS[1], ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100));
+  };
+
+  const active = hover || sel;
+  const info = lookup(active);
+  const speaker = characters.find((c) => c.name === (info ? info.by : "Dapu")) || characters[0];
+
+  return (
+    <>
+      <div className="reveal map-chips" role="group" aria-label="Show on the map">
+        {MAP_GROUPS.map((g) => (
+          <button key={g.id} type="button" className={`map-chip${group === g.id ? " on" : ""}`} aria-pressed={group === g.id} onClick={() => pickGroup(g.id)}>
+            {g.label}
+          </button>
+        ))}
+      </div>
+
+      {/* `reveal` lives on a wrapper of its own: the scroll observer adds its
+          class straight to the DOM node, and React would wipe it the first
+          time the frame's own className changed. */}
+      <div className="map-layout">
+      <div className="reveal">
+      <div
+        ref={frameRef}
+        className={`map-frame${view.s > 1 ? " zoomed" : ""}${pannable ? " pannable" : ""}${dragging ? " dragging" : ""}${group !== "all" ? " filtered" : ""}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClick={onFrameClick}
+      >
+        <div ref={stageRef} className="map-stage" style={{ transform: `translate(${50 * rx - view.cx * view.s}%, ${50 - view.cy * view.s}%) scale(${view.s})` }}>
+          <img
+            src={MAP_IMAGE}
+            className="map-art"
+            width="2250"
+            height="1330"
+            loading="lazy"
+            draggable="false"
+            alt="Illustrated map of Pradera Islands Waterpark, with every attraction numbered and the dining, shops and facilities marked"
+            style={{ height: "auto" }}
+          />
+          {MAP_CHARACTERS.map((c) => (
+            <img key={c.name} src={c.src} alt="" loading="lazy" draggable="false" className={`map-char ${c.name}`}
+              style={{ left: `${c.left}%`, top: `${c.top}%`, width: `${c.width}%` }} />
+          ))}
+          {/* Every pin is always there to be pressed; the filter only decides
+              which of them glow. */}
+          {mapPins.flatMap((p) => p.spots.map((at, i) => {
+            const meta = lookup(p.name);
+            return (
+              <button
+                key={`${p.name}-${i}`}
+                type="button"
+                className={`map-pin${active === p.name ? " on" : ""}${group === p.group ? " lit" : ""}`}
+                style={{ left: `${at[0]}%`, top: `${at[1]}%` }}
+                onMouseEnter={() => setHover(p.name)}
+                onFocus={() => setHover(p.name)}
+                onMouseLeave={() => setHover(null)}
+                onBlur={() => setHover(null)}
+                onClick={() => choose(p.name, at)}
+                aria-label={`${p.no ? `${p.no}, ` : ""}${p.name} — ${meta.theme || meta.type}${p.spots.length > 1 ? `, location ${i + 1} of ${p.spots.length}` : ""}`}
+              />
+            );
+          }))}
+        </div>
+        <div className="map-zoom">
+          <button type="button" onClick={() => step(1)} disabled={view.s >= MAP_ZOOMS[MAP_ZOOMS.length - 1]} aria-label="Zoom in">+</button>
+          <button type="button" onClick={() => step(-1)} disabled={view.s === 1} aria-label="Zoom out">−</button>
+        </div>
+        {/* Phones only: says the map goes on past the edges, until it is moved. */}
+        <div className={`map-swipe${moved ? " off" : ""}`} aria-hidden="true">← Swipe to explore →</div>
+      </div>
+      </div>
+
+      <aside className="map-side" aria-label="Places on the map">
+      <div className="map-side-in">
+      {/* A mascot introduces whichever spot is hovered or chosen; until one
+          is, Dapu does the inviting. `key` on the picture replays its little
+          entrance each time the speaker changes. */}
+      <div className="map-readout" aria-live="polite">
+        <img key={speaker.name} src={speaker.image} alt="" className="map-speaker" />
+        <div className="map-say">
+          <div className="map-say-who">{speaker.name}</div>
+          {!info ? (
+            <p>Tap a spot and I'll take you there!</p>
+          ) : (
+            <>
+              <div className="map-say-head">
+                {info.logo
+                  ? <img src={info.logo} alt="" className="map-readout-logo" />
+                  : <span className={`map-no${info.no ? "" : " dot"}`} aria-hidden="true">{info.no || info.name[0]}</span>}
+                <span>
+                  <strong>{info.no ? `${info.no} · ` : ""}{info.name}</strong>
+                  <em>{info.theme || info.type}</em>
+                  {info.comingSoon && <span className="map-soon">Coming Soon</span>}
+                </span>
+              </div>
+              <p>{info.say}{info.places > 1 ? ` You'll find it at ${info.places} spots around the park.` : ""}</p>
+            </>
+          )}
+        </div>
+      </div>
+
+      {narrow && <p className="map-fold-hint">Tap a group to see its spots</p>}
+      <div className={`map-list${narrow ? " folded" : ""}`}>
+        {MAP_GROUPS.filter((g) => g.id !== "all" && (group === "all" || group === g.id)).flatMap((g) => {
+          const pins = mapPins.filter((p) => p.group === g.id);
+          const items = pins.map((p) => (
+            <button
+              key={p.name}
+              type="button"
+              className={`map-item${sel === p.name ? " on" : ""}`}
+              aria-pressed={sel === p.name}
+              onClick={() => fromList(p.name)}
+              onMouseEnter={() => setHover(p.name)}
+              onMouseLeave={() => setHover(null)}
+            >
+              <span className={`map-no${p.no ? "" : " dot"}`} aria-hidden="true">{p.no || p.name[0]}</span>
+              {p.name}
+            </button>
+          ));
+          if (!narrow) return [<div key={g.id} className="map-group">{g.label}</div>, ...items];
+          // Phones: one group open at a time; opening another closes this one.
+          const open = openGroup === g.id;
+          return [
+            <div key={g.id} className={`map-fold${open ? " open" : ""}`}>
+              <button type="button" className="map-fold-head" aria-expanded={open} aria-controls={`map-fold-${g.id}`}
+                onClick={() => setOpenGroup(open ? null : g.id)}>
+                <span>{g.label}</span>
+                <span className="map-fold-count">{pins.length}</span>
+                <svg className="map-fold-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {open && <div id={`map-fold-${g.id}`} className="map-fold-items">{items}</div>}
+            </div>,
+          ];
+        })}
+      </div>
+      </div>
+      </aside>
+      </div>
+    </>
+  );
+}
 
 function AvpBand() {
   const ref = useRef(null);
@@ -2990,7 +3445,9 @@ function CountUp({ value, duration = 1400 }) {
    `to` the one below, so the wave reads as water spilling downward. */
 function WaveEdge({ from, to }) {
   return (
-    <div className="wave-edge" style={{ background: to }} aria-hidden="true">
+    // The top few pixels take the colour above, so the antialiased edge of the
+    // wave can't show a hairline of the colour below.
+    <div className="wave-edge" style={{ background: `linear-gradient(${from} 0 3px, ${to} 3px)` }} aria-hidden="true">
       <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
         <path d="M0,0 L1440,0 L1440,38 C1180,92 980,10 720,44 C460,78 260,4 0,52 Z" fill={from} />
       </svg>
